@@ -500,48 +500,7 @@ if not I then
 I=E("ScreenGui",H,q,{
 IgnoreGuiInset=true
 })
-end 
-
--- 星背景
-do
-    local starBG = Instance.new("Frame")
-    starBG.Size = UDim2.fromScale(1, 1)
-    starBG.BackgroundTransparency = 1
-    starBG.BorderSizePixel = 0
-    starBG.ZIndex = 0
-    starBG.Parent = I
-
-    local STAR_COLOR = Color3.fromRGB(210, 248, 254)
-
-    for _ = 1, 120 do
-        local size = math.random(2, 4)
-        local s = Instance.new("Frame")
-        s.Size = UDim2.fromOffset(size, size)
-        s.Position = UDim2.fromScale(math.random(), math.random())
-        s.BackgroundColor3 = STAR_COLOR
-        s.BackgroundTransparency = math.random(2, 7) / 10
-        s.BorderSizePixel = 0
-        s.ZIndex = 0
-        s.Parent = starBG
-        Instance.new("UICorner", s).CornerRadius = UDim.new(1, 0)
-
-        task.spawn(function()
-            while s and s.Parent do
-                local dur = math.random(25, 55) / 10
-                game:GetService("TweenService"):Create(s, TweenInfo.new(dur, Enum.EasingStyle.Sine), {
-                    Position = UDim2.fromScale(
-                        math.clamp(s.Position.X.Scale + math.random(-12, 12) / 100, 0, 1),
-                        math.clamp(s.Position.Y.Scale + math.random(-12, 12) / 100, 0, 1)
-                    ),
-                    BackgroundTransparency = math.random(2, 8) / 10
-                }):Play()
-                task.wait(dur)
-            end
-        end)
-    end
-end
-
-local J=function(
+end local J=function(
 
 J, K, L, M, ...)
 local N=TweenInfo.new(M,EasingStyle or Enum.EasingStyle.Quint,...)
@@ -3698,6 +3657,22 @@ pcall(I.Destroy,I)
 end
 end
 
+-- KeySystem: fadeOutKeyUI helper
+local function fadeOutKeyUI(KeyMain)
+	j:Create(KeyMain, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {BackgroundTransparency = 1}):Play()
+	j:Create(KeyMain, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {Size = UDim2.new(0, 467, 0, 175)}):Play()
+	j:Create(KeyMain.Shadow.Image, TweenInfo.new(0.5, Enum.EasingStyle.Exponential), {ImageTransparency = 1}):Play()
+	j:Create(KeyMain.Title, TweenInfo.new(0.4, Enum.EasingStyle.Exponential), {TextTransparency = 1}):Play()
+	j:Create(KeyMain.Subtitle, TweenInfo.new(0.5, Enum.EasingStyle.Exponential), {TextTransparency = 1}):Play()
+	j:Create(KeyMain.KeyNote, TweenInfo.new(0.5, Enum.EasingStyle.Exponential), {TextTransparency = 1}):Play()
+	j:Create(KeyMain.Input, TweenInfo.new(0.5, Enum.EasingStyle.Exponential), {BackgroundTransparency = 1}):Play()
+	j:Create(KeyMain.Input.UIStroke, TweenInfo.new(0.5, Enum.EasingStyle.Exponential), {Transparency = 1}):Play()
+	j:Create(KeyMain.Input.InputBox, TweenInfo.new(0.5, Enum.EasingStyle.Exponential), {TextTransparency = 1}):Play()
+	j:Create(KeyMain.NoteTitle, TweenInfo.new(0.4, Enum.EasingStyle.Exponential), {TextTransparency = 1}):Play()
+	j:Create(KeyMain.NoteMessage, TweenInfo.new(0.4, Enum.EasingStyle.Exponential), {TextTransparency = 1}):Play()
+	j:Create(KeyMain.Hide, TweenInfo.new(0.4, Enum.EasingStyle.Exponential), {ImageTransparency = 1}):Play()
+end
+
 function s:MakeWindow(ab)
 if self.LOADED_UI_LIBRARY then
 return error("you can create only 1 Window",2)
@@ -3854,6 +3829,195 @@ end
 
 self.LOADED_UI_LIBRARY=true
 
+-- ===================== KEY SYSTEM =====================
+if ab.KeySystem then
+	if not ab.KeySettings then
+		-- KeySettingsが未指定なら即パススルー
+	else
+		local KeyPassthrough = false
+		local KeyFolder = ae.ScriptFolder and (ae.ScriptFolder .. "/Key System") or "Key System"
+
+		-- フォルダ作成
+		if d and (not isfolder or not isfolder(KeyFolder)) then
+			pcall(d, KeyFolder)
+		end
+
+		-- Key を配列に統一
+		if typeof(ab.KeySettings.Key) == "string" then
+			ab.KeySettings.Key = {ab.KeySettings.Key}
+		end
+
+		-- GrabKeyFromSite: URLからキーを取得
+		if ab.KeySettings.GrabKeyFromSite then
+			for i2, KeyVal in ipairs(ab.KeySettings.Key) do
+				local ok, err = pcall(function()
+					ab.KeySettings.Key[i2] = tostring(game:HttpGet(KeyVal):gsub("[\n\r]", " "))
+					ab.KeySettings.Key[i2] = string.gsub(ab.KeySettings.Key[i2], " ", "")
+				end)
+				if not ok then
+					warn("RedzHub KeySystem | " .. KeyVal .. " Error: " .. tostring(err))
+				end
+			end
+		end
+
+		-- FileName デフォルト
+		if not ab.KeySettings.FileName then
+			ab.KeySettings.FileName = "NoFileName"
+		end
+
+		local KeyFilePath = KeyFolder .. "/" .. ab.KeySettings.FileName .. ".json"
+
+		-- 保存済みキーチェック
+		if isfile and isfile(KeyFilePath) then
+			local savedKeys = pcall(f, KeyFilePath) and f(KeyFilePath) or nil
+			if savedKeys then
+				for _, MKey in ipairs(ab.KeySettings.Key) do
+					if string.find(savedKeys, MKey, 1, true) then
+						KeyPassthrough = true
+						break
+					end
+				end
+			end
+		end
+
+		-- キー入力UI表示
+		if not KeyPassthrough then
+			local AttemptsRemaining = ab.KeySettings.MaxAttempts or 5
+
+			local KeyUI = game:GetObjects("rbxassetid://11380036235")[1]
+			KeyUI.Enabled = true
+
+			if gethui then
+				KeyUI.Parent = gethui()
+				for _, Interface in ipairs(gethui():GetChildren()) do
+					if Interface.Name == KeyUI.Name and Interface ~= KeyUI then
+						Interface.Enabled = false
+						Interface.Name = "KeyUI-Old"
+					end
+				end
+			elseif syn and syn.protect_gui then
+				syn.protect_gui(KeyUI)
+				KeyUI.Parent = q
+			elseif q:FindFirstChild("RobloxGui") then
+				KeyUI.Parent = q:FindFirstChild("RobloxGui")
+			else
+				KeyUI.Parent = q
+			end
+
+			if not gethui then
+				for _, Interface in ipairs(q:GetChildren()) do
+					if Interface.Name == KeyUI.Name and Interface ~= KeyUI then
+						Interface.Enabled = false
+						Interface.Name = "KeyUI-Old"
+					end
+				end
+			end
+
+			local KeyMain = KeyUI.Main
+			KeyMain.Title.Text    = ab.KeySettings.Title    or ab.Name or "Key System"
+			KeyMain.Subtitle.Text = ab.KeySettings.Subtitle or "Key System"
+			KeyMain.NoteMessage.Text = ab.KeySettings.Note  or "No instructions"
+
+			-- 初期状態 (透明)
+			KeyMain.Size = UDim2.new(0, 467, 0, 175)
+			KeyMain.BackgroundTransparency = 1
+			KeyMain.Shadow.Image.ImageTransparency = 1
+			KeyMain.Title.TextTransparency = 1
+			KeyMain.Subtitle.TextTransparency = 1
+			KeyMain.KeyNote.TextTransparency = 1
+			KeyMain.Input.BackgroundTransparency = 1
+			KeyMain.Input.UIStroke.Transparency = 1
+			KeyMain.Input.InputBox.TextTransparency = 1
+			KeyMain.NoteTitle.TextTransparency = 1
+			KeyMain.NoteMessage.TextTransparency = 1
+			KeyMain.Hide.ImageTransparency = 1
+
+			-- フェードイン
+			j:Create(KeyMain, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {BackgroundTransparency = 0}):Play()
+			j:Create(KeyMain, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {Size = UDim2.new(0, 500, 0, 187)}):Play()
+			j:Create(KeyMain.Shadow.Image, TweenInfo.new(0.5, Enum.EasingStyle.Exponential), {ImageTransparency = 0.5}):Play()
+			task.wait(0.05)
+			j:Create(KeyMain.Title, TweenInfo.new(0.4, Enum.EasingStyle.Exponential), {TextTransparency = 0}):Play()
+			j:Create(KeyMain.Subtitle, TweenInfo.new(0.5, Enum.EasingStyle.Exponential), {TextTransparency = 0}):Play()
+			task.wait(0.05)
+			j:Create(KeyMain.KeyNote, TweenInfo.new(0.5, Enum.EasingStyle.Exponential), {TextTransparency = 0}):Play()
+			j:Create(KeyMain.Input, TweenInfo.new(0.5, Enum.EasingStyle.Exponential), {BackgroundTransparency = 0}):Play()
+			j:Create(KeyMain.Input.UIStroke, TweenInfo.new(0.5, Enum.EasingStyle.Exponential), {Transparency = 0}):Play()
+			j:Create(KeyMain.Input.InputBox, TweenInfo.new(0.5, Enum.EasingStyle.Exponential), {TextTransparency = 0}):Play()
+			task.wait(0.05)
+			j:Create(KeyMain.NoteTitle, TweenInfo.new(0.4, Enum.EasingStyle.Exponential), {TextTransparency = 0}):Play()
+			j:Create(KeyMain.NoteMessage, TweenInfo.new(0.4, Enum.EasingStyle.Exponential), {TextTransparency = 0}):Play()
+			task.wait(0.15)
+			j:Create(KeyMain.Hide, TweenInfo.new(0.4, Enum.EasingStyle.Exponential), {ImageTransparency = 0.3}):Play()
+
+			-- キー入力チェック
+			KeyUI.Main.Input.InputBox.FocusLost:Connect(function()
+				if #KeyUI.Main.Input.InputBox.Text == 0 then return end
+				local KeyFound = false
+				local FoundKey = ""
+				for _, MKey in ipairs(ab.KeySettings.Key) do
+					if KeyMain.Input.InputBox.Text == MKey then
+						KeyFound = true
+						FoundKey = MKey
+					end
+				end
+
+				if KeyFound then
+					fadeOutKeyUI(KeyMain)
+					task.wait(0.51)
+					KeyPassthrough = true
+					KeyMain.Visible = false
+					if ab.KeySettings.SaveKey then
+						pcall(function()
+							if d and (not isfolder or not isfolder(KeyFolder)) then
+								pcall(d, KeyFolder)
+							end
+							e(KeyFilePath, FoundKey)
+						end)
+					end
+				else
+					if AttemptsRemaining <= 0 then
+						fadeOutKeyUI(KeyMain)
+						task.wait(0.45)
+						o:Kick("No Attempts Remaining")
+						return
+					end
+					KeyMain.Input.InputBox.Text = ""
+					AttemptsRemaining = AttemptsRemaining - 1
+					j:Create(KeyMain, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {Size = UDim2.new(0, 467, 0, 175)}):Play()
+					j:Create(KeyMain, TweenInfo.new(0.4, Enum.EasingStyle.Elastic), {Position = UDim2.new(0.495, 0, 0.5, 0)}):Play()
+					task.wait(0.1)
+					j:Create(KeyMain, TweenInfo.new(0.4, Enum.EasingStyle.Elastic), {Position = UDim2.new(0.505, 0, 0.5, 0)}):Play()
+					task.wait(0.1)
+					j:Create(KeyMain, TweenInfo.new(0.4, Enum.EasingStyle.Exponential), {Position = UDim2.new(0.5, 0, 0.5, 0)}):Play()
+					j:Create(KeyMain, TweenInfo.new(0.6, Enum.EasingStyle.Exponential), {Size = UDim2.new(0, 500, 0, 187)}):Play()
+				end
+			end)
+
+			-- 閉じるボタン (UIを破棄して終了)
+			KeyMain.Hide.MouseButton1Click:Connect(function()
+				fadeOutKeyUI(KeyMain)
+				task.wait(0.51)
+				KeyPassthrough = true
+				KeyUI:Destroy()
+				self:Destroy()
+				return
+			end)
+
+			-- キー入力を待機
+			repeat task.wait() until KeyPassthrough
+
+			-- Hideボタンで破棄された場合は中断
+			if not KeyUI or not KeyUI.Parent then
+				return
+			end
+
+			KeyUI:Destroy()
+		end
+	end
+end
+-- ==================== END KEY SYSTEM ====================
+
 local ah=self.Default.UISize
 
 if af and type(af.UISize)=="table"then
@@ -3884,6 +4048,35 @@ Color="Colors.Background"
 }
 }
 })
+
+do
+    local STAR_COLOR = Color3.fromRGB(210, 248, 254)
+    for _ = 1, 120 do
+        local size = math.random(2, 4)
+        local star = Instance.new("Frame")
+        star.Size = UDim2.fromOffset(size, size)
+        star.Position = UDim2.fromScale(math.random(), math.random())
+        star.BackgroundColor3 = STAR_COLOR
+        star.BackgroundTransparency = math.random(2, 7) / 10
+        star.BorderSizePixel = 0
+        star.ZIndex = 1
+        star.Parent = ak  -- ← akに変更
+        Instance.new("UICorner", star).CornerRadius = UDim.new(1, 0)
+        task.spawn(function()
+            while star and star.Parent do
+                local dur = math.random(25, 55) / 10
+                j:Create(star, TweenInfo.new(dur, Enum.EasingStyle.Sine), {
+                    Position = UDim2.fromScale(
+                        math.clamp(star.Position.X.Scale + math.random(-12, 12) / 100, 0, 1),
+                        math.clamp(star.Position.Y.Scale + math.random(-12, 12) / 100, 0, 1)
+                    ),
+                    BackgroundTransparency = math.random(2, 8) / 10
+                }):Play()
+                task.wait(dur)
+            end
+        end)
+    end
+end
 
 u(ak.Destroying,function()
 self:Destroy()
