@@ -3829,6 +3829,85 @@ end
 
 self.LOADED_UI_LIBRARY=true
 
+-- ===================== LOADING SCREEN =====================
+do
+	local _ts=game:GetService("TweenService")
+	local _gp=(typeof(gethui)=="function" and gethui()) or game:GetService("CoreGui")
+	local _ex=_gp:FindFirstChild("MacLolStartup")
+	if _ex then _ex:Destroy() end
+
+	local _sg=Instance.new("ScreenGui")
+	_sg.Name="MacLolStartup" _sg.IgnoreGuiInset=true _sg.ResetOnSpawn=false _sg.DisplayOrder=999 _sg.Parent=_gp
+
+	local _bg=Instance.new("Frame")
+	_bg.Size=UDim2.fromScale(1,1) _bg.BackgroundColor3=Color3.fromRGB(43,46,59)
+	_bg.BackgroundTransparency=0.12 _bg.BorderSizePixel=0 _bg.ZIndex=1 _bg.Parent=_sg
+
+	for _=1,160 do
+		local _sz=math.random(2,5)
+		local _s=Instance.new("Frame")
+		_s.Size=UDim2.fromOffset(_sz,_sz)
+		_s.Position=UDim2.fromScale(math.random(),math.random())
+		_s.BackgroundColor3=Color3.fromRGB(210,248,254)
+		_s.BackgroundTransparency=math.random(1,6)/10
+		_s.BorderSizePixel=0 _s.ZIndex=2 _s.Parent=_bg
+		Instance.new("UICorner",_s).CornerRadius=UDim.new(1,0)
+		task.spawn(function()
+			while _s and _s.Parent do
+				local _d=math.random(20,50)/10
+				_ts:Create(_s,TweenInfo.new(_d,Enum.EasingStyle.Sine),{
+					Position=UDim2.fromScale(
+						math.clamp(_s.Position.X.Scale+math.random(-15,15)/100,0,1),
+						math.clamp(_s.Position.Y.Scale+math.random(-15,15)/100,0,1)
+					),
+					BackgroundTransparency=math.random(1,7)/10
+				}):Play()
+				task.wait(_d)
+			end
+		end)
+	end
+
+	local _img=Instance.new("ImageLabel")
+	_img.Size=UDim2.new(0,200,0,200) _img.Position=UDim2.fromScale(0.5,0.47)
+	_img.AnchorPoint=Vector2.new(0.5,0.5) _img.BackgroundTransparency=1
+	_img.Image="rbxassetid://91128364514479" _img.ImageTransparency=1
+	_img.ScaleType=Enum.ScaleType.Fit _img.ZIndex=3 _img.Parent=_bg
+
+	local _sc=Instance.new("UIScale") _sc.Scale=0.4 _sc.Parent=_img
+
+	local _txt=Instance.new("TextLabel")
+	_txt.Size=UDim2.new(0.9,0,0,28) _txt.Position=UDim2.new(0.5,0,0.47,110)
+	_txt.AnchorPoint=Vector2.new(0.5,0) _txt.BackgroundTransparency=1
+	_txt.Text=ab.LoadingTitle or "mac-lol-ui"
+	_txt.TextColor3=Color3.fromRGB(210,248,254)
+	_txt.TextSize=30 _txt.Font=Enum.Font.BuilderSansMedium
+	_txt.TextTransparency=1 _txt.ZIndex=3 _txt.Parent=_bg
+
+	local _pon=Instance.new("Sound")
+	_pon.SoundId="rbxassetid://9119713951" _pon.Volume=0.75 _pon.Parent=_bg
+
+	task.wait(0.4)
+	_pon:Play()
+	_ts:Create(_sc,TweenInfo.new(0.25,Enum.EasingStyle.Back),{Scale=1.08}):Play()
+	_ts:Create(_img,TweenInfo.new(0.2),{ImageTransparency=0}):Play()
+	task.wait(0.25)
+	_ts:Create(_sc,TweenInfo.new(0.15,Enum.EasingStyle.Sine),{Scale=1.0}):Play()
+	task.wait(0.15)
+	_ts:Create(_txt,TweenInfo.new(0.4,Enum.EasingStyle.Quint),{TextTransparency=0}):Play()
+	task.wait(2.0)
+	_ts:Create(_bg,TweenInfo.new(0.5),{BackgroundTransparency=1}):Play()
+	_ts:Create(_img,TweenInfo.new(0.4),{ImageTransparency=1}):Play()
+	_ts:Create(_txt,TweenInfo.new(0.4),{TextTransparency=1}):Play()
+	for _,_o in _bg:GetChildren() do
+		if _o:IsA("Frame") then
+			_ts:Create(_o,TweenInfo.new(0.5),{BackgroundTransparency=1}):Play()
+		end
+	end
+	task.wait(0.6)
+	_sg:Destroy()
+end
+-- ==================== END LOADING SCREEN ====================
+
 -- ===================== KEY SYSTEM =====================
 if ab.KeySystem then
 	if not ab.KeySettings then
